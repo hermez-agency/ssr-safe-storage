@@ -1,5 +1,7 @@
 # ssr-safe-storage
 
+[![CI](https://github.com/hermez-agency/ssr-safe-storage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hermez-agency/ssr-safe-storage/actions/workflows/ci.yml)
+
 A typed `localStorage` wrapper that keeps working outside the browser.
 
 Values are serialised as JSON going in and parsed coming out, so you store
