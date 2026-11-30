@@ -47,10 +47,15 @@ function probeLocalStorage(): Storage | null {
   }
 }
 
-type MemoryStore = Record<string, unknown>
+/**
+ * A `Map` rather than a plain object, so that keys such as `__proto__`,
+ * `constructor` or `toString` are ordinary entries: they never reach
+ * `Object.prototype` nor collide with inherited properties.
+ */
+type MemoryStore = Map<string, unknown>
 
 /** Process-wide fallback store, used outside any `runWithStorage` scope. */
-const localStorageData = {} as MemoryStore
+const localStorageData: MemoryStore = new Map()
 
 /** The subset of `AsyncLocalStorage` this module relies on. */
 interface ScopeContext {
@@ -109,7 +114,7 @@ export function runWithStorage<R>(fn: () => R): R {
     return fn()
   }
 
-  return getScopeContext().run({}, fn)
+  return getScopeContext().run(new Map(), fn)
 }
 
 /**
@@ -122,7 +127,7 @@ export function getInStorage<T>(key: string): undefined | T | null {
   const storage = getLocalStorage()
   if (!storage) {
     const store = memoryStore()
-    return Object.hasOwn(store, key) ? (store[key] as T) : null
+    return store.has(key) ? (store.get(key) as T) : null
   }
 
   const item = storage.getItem(key)
@@ -141,7 +146,7 @@ export function getInStorage<T>(key: string): undefined | T | null {
 export function setInStorage(key: string, data: unknown): void {
   const storage = getLocalStorage()
   if (!storage) {
-    memoryStore()[key] = data
+    memoryStore().set(key, data)
     return
   }
 
@@ -152,7 +157,7 @@ export function setInStorage(key: string, data: unknown): void {
 export function removeInStorage(key: string): void {
   const storage = getLocalStorage()
   if (!storage) {
-    delete memoryStore()[key]
+    memoryStore().delete(key)
     return
   }
 

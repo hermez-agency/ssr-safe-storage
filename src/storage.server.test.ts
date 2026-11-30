@@ -68,3 +68,38 @@ describe("In-memory fallback on the server", () => {
     removeInStorage("key")
   })
 })
+
+describe("Reserved keys in the in-memory fallback", () => {
+  it("does not touch Object.prototype when writing __proto__", () => {
+    setInStorage("__proto__", { polluted: true })
+
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    expect(getInStorage("__proto__")).toEqual({ polluted: true })
+    removeInStorage("__proto__")
+    expect(getInStorage("__proto__")).toBeNull()
+  })
+
+  it("returns null for inherited property names that were never set", () => {
+    expect(getInStorage("toString")).toBeNull()
+    expect(getInStorage("constructor")).toBeNull()
+    expect(getInStorage("hasOwnProperty")).toBeNull()
+  })
+
+  it("stores constructor like any other key", () => {
+    setInStorage("constructor", "value")
+
+    expect(getInStorage("constructor")).toBe("value")
+    removeInStorage("constructor")
+    expect(getInStorage("constructor")).toBeNull()
+  })
+
+  it("handles reserved keys inside a runWithStorage scope too", () => {
+    runWithStorage(() => {
+      setInStorage("__proto__", { polluted: true })
+
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+      expect(getInStorage("__proto__")).toEqual({ polluted: true })
+      expect(getInStorage("toString")).toBeNull()
+    })
+  })
+})
