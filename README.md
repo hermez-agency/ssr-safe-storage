@@ -26,7 +26,8 @@ removeInStorage("preferences")
 pnpm add ssr-safe-storage
 ```
 
-No dependencies.
+No dependencies. The React hook lives in the optional `ssr-safe-storage/react`
+entry point, which needs React 18 or later (an optional peer dependency).
 
 ## API
 
@@ -36,11 +37,32 @@ No dependencies.
 | `setInStorage(key, data)` | Serialises and writes a value |
 | `removeInStorage(key)` | Removes a key |
 | `runWithStorage(fn)` | Runs `fn` with a private in-memory store on the server |
+| `subscribeToStorage(listener)` | Calls `listener(key)` when this tab changes a key through the functions above; returns an unsubscribe function |
 
 `getInStorage` distinguishes two empty cases: it returns `null` when the key was
 never set, and `undefined` when the value stored for it was itself `undefined`.
 That distinction matters when absence and "explicitly nothing" mean different
 things to the caller.
+
+## React
+
+```tsx
+import { useStorage } from "ssr-safe-storage/react"
+import { setInStorage } from "ssr-safe-storage"
+
+function ThemeLabel() {
+  const theme = useStorage("theme", "light")
+  return <button onClick={() => setInStorage("theme", "dark")}>{theme}</button>
+}
+```
+
+`useStorage(key, fallback)` is built on `useSyncExternalStore` with an explicit
+server snapshot. On the server and during hydration it returns `fallback`, as
+it does for a key that was never set, so the first client render matches the
+server HTML and React reports no hydration mismatch; the stored value follows
+right after. `setInStorage` and `removeInStorage` re-render every component
+subscribed to that key in the same tab. Changes made by other tabs are not
+tracked.
 
 ## The in-memory fallback
 
