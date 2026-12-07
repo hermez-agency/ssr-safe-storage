@@ -147,10 +147,11 @@ export function setInStorage(key: string, data: unknown): void {
   const storage = getLocalStorage()
   if (!storage) {
     memoryStore().set(key, data)
-    return
+  } else {
+    storage.setItem(key, JSON.stringify(data))
   }
 
-  storage.setItem(key, JSON.stringify(data))
+  notify(key)
 }
 
 /** Removes a key entirely. */
@@ -158,8 +159,32 @@ export function removeInStorage(key: string): void {
   const storage = getLocalStorage()
   if (!storage) {
     memoryStore().delete(key)
-    return
+  } else {
+    storage.removeItem(key)
   }
 
-  storage.removeItem(key)
+  notify(key)
+}
+
+const listeners = new Set<(key: string) => void>()
+
+function notify(key: string): void {
+  for (const listener of [...listeners]) {
+    listener(key)
+  }
+}
+
+/**
+ * Calls `listener` with the key each time `setInStorage` or `removeInStorage`
+ * changes a value in this page, and returns a function that unsubscribes it.
+ *
+ * It only reports writes made through this module, in the same tab: changes
+ * made by other tabs or by code that talks to `localStorage` directly are not
+ * reported.
+ */
+export function subscribeToStorage(listener: (key: string) => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
 }
